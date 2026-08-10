@@ -1,11 +1,10 @@
 import { SLOT_GENERATION_DAYS } from "../config/env.js";
 import { findActiveRulesByUser, findExceptionByUserInRange} from "../repositories/availability.repository.js";
 import { findActiveEventTypesByHost } from "../repositories/event-type.repository.js";
-import { findBookedSlotsByHostInRange } from "../repositories/slot.repository.js";
+import { blockSlotsByIds, findBookedSlotsByHostInRange, findSlotsByEventTypeInRange, upsertGeneratedSlot } from "../repositories/slot.repository.js";
 import { getById as getUserById } from "../repositories/user.repository.js";
 import { DateTime } from "luxon";
 import { applyExceptionForDate, overlapsBooked, splitIntoSlots, TimeWindow, windowsForWeekdayRule } from "./slot-generation.service.js";
-import { prisma } from "../config/database.js";
 
 export interface RegenerateHostSlotsInput {
     hostId: number;
@@ -97,24 +96,11 @@ export async function regenerateHostSlots(input: RegenerateHostSlotsInput) {
                 generatedValidSlotKeys.add(key);
 
                 upsertPromises.push(
-                    prisma.slot.upsert({
-                        where: {
-                            eventTypeId_startAt_endAt: {
-                                eventTypeId: eventType.id,
-                                startAt,
-                                endAt,
-                            },
-                        },
-                        create: {
-                            hostId: input.hostId,
-                            eventTypeId: eventType.id,
-                            startAt,
-                            endAt,
-                            status: "AVAILABLE",
-                        },
-                        update: {
-                            status: "AVAILABLE",
-                        },
+                    upsertGeneratedSlot({
+                        hostId: input.hostId,
+                        eventTypeId: eventType.id,
+                        startAt,
+                        endAt,
                     })
                 );
             }
@@ -123,13 +109,7 @@ export async function regenerateHostSlots(input: RegenerateHostSlotsInput) {
         // Await batched upserts for this eventType
         if (upsertPromises.length) await Promise.all(upsertPromises);
 
-        const futureSlots = await prisma.slot.findMany({
-            where: {
-                eventTypeId: eventType.id,
-                startAt: { gte: from.toJSDate(), lte: to.toJSDate() },
-                status: { in: ["AVAILABLE", "BLOCKED"] },
-            },
-        });
+        const futureSlots = await findSlotsByEventTypeInRange(eventType.id, from.toJSDate(), to.toJSDate());
 
         const idsToBlock: string[] = [];
         for (const slot of futureSlots) {
@@ -138,10 +118,7 @@ export async function regenerateHostSlots(input: RegenerateHostSlotsInput) {
         }
 
         if (idsToBlock.length > 0) {
-            await prisma.slot.updateMany({
-                where: { id: { in: idsToBlock } },
-                data: { status: "BLOCKED" },
-            });
+            await blockSlotsByIds(idsToBlock);
         }
     }
 }
