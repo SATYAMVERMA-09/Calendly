@@ -117,7 +117,7 @@ export function applyExceptionForDate(
         timeZone: string,
     }>
 ): TimeWindow[] {
-    let windows = {...baseWindows};
+    let windows = [...baseWindows];
 
     for(const ex of exceptions) {
         if(ex.type === "BLOCK_FULL_DAY") {
@@ -125,15 +125,15 @@ export function applyExceptionForDate(
         }
         if(ex.type === "BLOCK_PARTIAL" && ex.startTime && ex.endTime) {
             const block = {
-                start: parseTimeOnDate(date,ex.startTime, ex.timeZone),
-                end: parseTimeOnDate(date, ex.endTime, ex.timeZone),
-            }
+                start: parseTimeOnDate(date, ex.startTime!, ex.timeZone),
+                end: parseTimeOnDate(date, ex.endTime!, ex.timeZone),
+            };
             windows = subtractWindows(windows,block);
         }
         if(ex.type === "ADD_AVAILABILITY_WINDOW" && ex.startTime && ex.endTime){
             windows.push({
-                start: parseTimeOnDate(date,ex.startTime,ex.timeZone),
-                end: parseTimeOnDate(date,ex.startTime,ex.timeZone),
+                start: parseTimeOnDate(date,ex.startTime!,ex.timeZone),
+                end: parseTimeOnDate(date,ex.endTime!,ex.timeZone),
             })
         }
     }
