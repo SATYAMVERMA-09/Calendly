@@ -34,7 +34,7 @@ async function startWorkflow(
     }
 }
 
-export async function regenerateHostSlotsWorkflow(input: RegenerateHostSlotsInput) {
+export async function startRegenerateHostSlotsWorkflow(input: RegenerateHostSlotsInput) {
     return startWorkflow(
         'regenerateHostSlotsWorflow',
         `regenerate-host-slots-${input.hostId}-${Date.now()}`,
