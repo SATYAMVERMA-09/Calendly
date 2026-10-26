@@ -13,9 +13,11 @@ export const prisma = new PrismaClient({
 export async function connectDatabase() {
     try {
         await prisma.$connect();
+        await prisma.$queryRaw`SELECT 1`; // Test the connection
         console.log('[Database]: Connected successfully');  
     } catch (error) {
-        console.error('[Database]: Failed to connect', error);
-        process.exit(1);
+        //console.error('[Database]: Failed to connect', error);
+        throw new Error(`[Database]: Failed to connect ${error}`);
+        //process.exit(1);
     }
 }
