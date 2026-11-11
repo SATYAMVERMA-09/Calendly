@@ -62,7 +62,7 @@ export function splitIntoSlots(
         
         while(cursor.plus({ minutes: totalMinutes}) <= window.end) {
             const slotStart = cursor.plus({ minutes: bufferBeforeMinutes });
-            const slotEnd = cursor.plus({ minutes: bufferAfterMinutes });
+            const slotEnd = slotStart.plus({ minutes: durationMinutes });
 
             slots.push({ start: slotStart, end: slotEnd});
             cursor = cursor.plus({minutes: durationMinutes});

@@ -16,10 +16,10 @@ async function run() {
         workflowsPath: fileURLToPath(new URL('./workflows/index.ts', import.meta.url)),
     });
 
-    console.log(`[temporal] Worker started for task queue: ${TEMPORAL_TASK_QUEUE}`);
+    console.log(`[temporal]: Worker started for task queue: ${TEMPORAL_TASK_QUEUE}`);
     await worker.run();
 }
 run().catch((err) => {
-    console.error(`[temporal] Error starting working`, err);
-    process.exit(1);
+    console.error(`[temporal]: Error starting working`, err);
+    process.exit(1);    
 })

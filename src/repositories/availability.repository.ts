@@ -16,14 +16,8 @@ export async function findRulesByUser(userId: number){
 
 export async function findActiveRulesByUser(userId: number) {
     return prisma.availabilityRule.findMany({
-        where:{
-            userId,
-            isActive: true,
-        },
-        orderBy: {
-            weekday: "asc",
-            startTime: "asc",
-        }
+        where: { userId, isActive: true },
+        orderBy: [{ weekday: "asc" }, { startTime: "asc" }],
     });
 }
 

@@ -1,5 +1,5 @@
 import { proxyActivities } from "@temporalio/workflow";
-import * as activities from "../activities/index.js";
+import type * as activities from "../activities/index.js";
 import { RegenerateHostSlotsInput } from "../../services/slot.service.js";
 
 // create proxy activities

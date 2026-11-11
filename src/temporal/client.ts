@@ -8,7 +8,7 @@ async function startWorkflow(
     args: unknown[],
 ){
     if(!TEMPORAL_ENABLED){
-        console.warn('[temporal] Temporal is not enabled, skipping workflow start');
+        console.warn('[temporal]: Temporal is not enabled, skipping workflow start');
         return null;
     }
 
@@ -29,14 +29,14 @@ async function startWorkflow(
         return handle.workflowId;
     }
     catch(err) {
-        console.log(`[temporal] Error starting workflow: ${workflowName} with id: ${workflowId}, error: ${args}`);
+        console.log(`[temporal]: Error starting workflow: ${workflowName} with id: ${workflowId}, error: ${args}`);
         return null;
     }
 }
 
 export async function startRegenerateHostSlotsWorkflow(input: RegenerateHostSlotsInput) {
     return startWorkflow(
-        'regenerateHostSlotsWorflow',
+        'regenerateHostSlotsWorkflow',
         `regenerate-host-slots-${input.hostId}-${Date.now()}`,
         [input]
     )
