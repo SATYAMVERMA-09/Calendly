@@ -40,7 +40,10 @@ export async function updateEventType(hostId: number, id: number, data: UpdateEv
             throw conflict('An event type with this slug already exists, please use a different slug');
         }
     }
-    return update(id, data);
+    const updatedEventType = await update(id,data);
+    await startRegenerateHostSlotsWorkflow({hostId})
+    return updatedEventType;
+    //return update(id, data);
 }
 
 export async function removeEventType(hostId: number, id: number) {
@@ -51,7 +54,10 @@ export async function removeEventType(hostId: number, id: number) {
     if(eventType.hostId !== hostId) {
         throw forbidden("You are not authorised to delete this event type");
     }
-    return remove(id);   
+    const removedEventType = await remove(id);
+    await startRegenerateHostSlotsWorkflow({hostId});
+    return removedEventType;
+    //return remove(id);   
 }
 
 export async function getEventTypeById(id: number, hostId: number){
