@@ -16,7 +16,7 @@ services:
       - ./temporal/dynamicConfig:/etc/temporal/config/dynamicconfig
   
   temporal-ui:
-    image: temporalio/ui:2.48.0
+    image: temporalio/ui:2.56.4
     depends_on:
       - temporal
     environment:

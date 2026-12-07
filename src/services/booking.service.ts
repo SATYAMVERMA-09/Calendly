@@ -1,9 +1,21 @@
+import { DateTime } from 'luxon';
 import { Slot } from '../../generated/prisma/client.js';
 import { prisma } from '../config/database.js';
-import { CreateBookingDto } from '../dtos/booking.dto.js';
-import { createBooking } from '../repositories/booking.repository.js';
+import { CreateBookingDto, ListHostBookingsQuery } from '../dtos/booking.dto.js';
+import { createBooking, findBookingsByHost } from '../repositories/booking.repository.js';
 import { findSlotById, lockSlotForUpdate, markSlotBooked, markSlotBookedIfAvailable } from '../repositories/slot.repository.js';
+import { startRegenerateHostSlotsWorkflow } from '../temporal/client.js';
 import { badRequest, notFound } from '../utils/api-error.js';
+
+async function triggerSlotRegen(hostId: number, slotStartAt: Date) {
+    const date = slotStartAt.toISOString().split('T')[0];
+    await startRegenerateHostSlotsWorkflow({
+        hostId,
+        from: date,
+        to: date,
+    })
+    console.log(`[booking] Triggering slot regeneration for host ${hostId} on ${date}`);
+}
 
 function validateSlotForBooking(slot: Slot | null): Slot{
     if(!slot) {
@@ -54,6 +66,8 @@ export async function createBookingOptimistically(userId: number, dto: CreateBoo
             tx
         );
     });
+
+    await triggerSlotRegen(userId, booking.slot.startAt);
     return formatBookingResponse(booking);
 }
 
@@ -84,6 +98,34 @@ export async function createBookingPessimistically(userId: number, dto: CreateBo
             )
         }
     );
-
+    await triggerSlotRegen(userId,booking.slot.startAt);
     return formatBookingResponse(booking);
+}
+
+export async function listHostBookings(hostId: number, filters: ListHostBookingsQuery) {
+
+    const from = filters.from
+        ? DateTime.fromISO(filters.from, { zone: "utc" }).startOf("day").toJSDate()
+        :undefined;
+
+    const to = filters.to
+        ? DateTime.fromISO(filters.to, { zone: "utc" }).endOf("day").toJSDate()
+        :undefined;
+
+    const bookings = await findBookingsByHost(hostId, {
+        status: filters.status,
+        from,
+        to, 
+    });
+
+    return bookings.map((booking) => ({
+        id: booking.id,
+        status: booking.status,
+        inviteeEmail: booking.inviteeEmail,
+        inviteeName: booking.inviteeName,
+        inviteeNotes: booking.inviteeNotes,
+        startAt: booking.slot.startAt.toISOString(),
+        endAt: booking.slot.endAt.toISOString(),
+        eventType: booking.eventType,
+    }));
 }

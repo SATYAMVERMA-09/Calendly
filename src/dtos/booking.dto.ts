@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const dateRegex = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 export const createBookingSchema = z.object({
     slotId: z.string(),
     inviteeEmail: z.email("Invalid email address"),
@@ -7,4 +9,25 @@ export const createBookingSchema = z.object({
     inviteeNotes: z.string().optional(),
 })
 
+// export const listHostBookingsQuerySchema = z.object({
+//     status: z
+//         .string()
+//         .trim()
+//         .toUpperCase()
+//         .pipe(z.enum(["CONFIRMED", "CANCELLED"]))
+//         .optional(),
+//     from: z.coerce.date().optional(),
+//     to: z.coerce.date().optional(),
+// }).refine(
+//     (query) => !query.from || !query.to || query.from <= query.to,
+//     { message: "from must be before or equal to to", path: ["from"] },
+// );
+
+export const listHostBookingsQuerySchema = z.object({
+    status: z.enum(["CONFIRMED", "CANCELLED", "PENDING"]).optional(),
+    from: z.string().regex(dateRegex, "from must be in YYYY-MM-DD format").optional(),
+    to: z.string().regex(dateRegex, "to must be in YYYY-MM-DD format").optional(),
+});
+
 export type CreateBookingDto = z.infer<typeof createBookingSchema>;
+export type ListHostBookingsQuery = z.infer<typeof listHostBookingsQuerySchema>;
