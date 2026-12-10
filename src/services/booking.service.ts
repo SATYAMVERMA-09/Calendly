@@ -1,12 +1,11 @@
 import { DateTime } from 'luxon';
-import { Booking, Slot } from '../../generated/prisma/client.js';
+import { Slot } from '../../generated/prisma/client.js';
 import { prisma } from '../config/database.js';
 import { CreateBookingDto, ListHostBookingsQuery } from '../dtos/booking.dto.js';
-import { createBooking, findBookingsByHost } from '../repositories/booking.repository.js';
-import { findSlotById, lockSlotForUpdate, markSlotBooked, markSlotBookedIfAvailable } from '../repositories/slot.repository.js';
-import { startRegenerateHostSlotsWorkflow, startSendBookingConfirmationEmailWorkflow } from '../temporal/client.js';
-import { badRequest, notFound } from '../utils/api-error.js';
-import { sendBookingConfirmationEmailWorkflow } from '../temporal/workflows/index.js';
+import { createBooking, findBookingById, findBookingsByHost } from '../repositories/booking.repository.js';
+import { findSlotById, lockSlotForUpdate, markSlotBooked, markSlotBookedIfAvailable, markSlotsCancelledIfBooked } from '../repositories/slot.repository.js';
+import { startRegenerateHostSlotsWorkflow, startSendBookingConfirmationEmailWorkflow, startSendBookingCancellationEmailWorkflow } from '../temporal/client.js';
+import { badRequest, forbidden, notFound } from '../utils/api-error.js';
 
 async function triggerSlotRegen(hostId: number, slotStartAt: Date) {
     const date = slotStartAt.toISOString().split('T')[0];
@@ -137,4 +136,36 @@ export async function listHostBookings(hostId: number, filters: ListHostBookings
         endAt: booking.slot.endAt.toISOString(),
         eventType: booking.eventType,
     }));
+}
+
+export async function cancelBooking(BookingId: number, hostId: number) {
+    const booking = await findBookingById(BookingId);
+    if (!booking) {
+        throw notFound('Booking not found');
+    }
+    if (booking.hostId !== hostId) {
+        throw forbidden('You are not the owner of this booking');
+    }
+    const cancelledBooking = await prisma.$transaction(async (tx) => {
+        const updatedSlot = await markSlotsCancelledIfBooked(booking.slotId, tx);
+
+        if (updatedSlot.count === 0) {
+            throw badRequest('Slot is not booked');
+        }
+
+        return tx.booking.update({
+            where: { id: booking.id },
+            data: {
+                status: 'CANCELLED',
+                cancelledAt: new Date(),
+            },
+            include: {
+                slot: true,
+            },
+        });
+    });
+    console.log(`[booking] Booking ${BookingId} cancelled by host ${hostId}`);
+    await startSendBookingCancellationEmailWorkflow(booking.id);
+    await triggerSlotRegen(hostId, cancelledBooking.slot.startAt);
+    return formatBookingResponse(cancelledBooking);
 }

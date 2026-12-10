@@ -49,3 +49,11 @@ export async function startSendBookingConfirmationEmailWorkflow(bookingId: numbe
         [bookingId]
     )   
 }
+
+export async function startSendBookingCancellationEmailWorkflow(bookingId: number) {
+    return startWorkflow(
+        'sendBookingCancellationEmailWorkflow',
+        `send-booking-cancellation-email-${bookingId}-${Date.now()}`,
+        [bookingId]
+    )   
+}

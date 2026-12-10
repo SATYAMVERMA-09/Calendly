@@ -101,3 +101,17 @@ export async function markSlotBooked(id: string, db?: DbClient) {
         },
     });
 }
+
+export async function markSlotsCancelledIfBooked(id: string, db?: DbClient) {
+    const client = getDbClient(db);
+
+    return client.slot.updateMany({
+        where:{
+            id,
+            status: "BOOKED",
+        },
+        data: {
+            status: "CANCELLED",
+        },
+    })
+}
