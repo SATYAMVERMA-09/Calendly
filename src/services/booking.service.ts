@@ -4,7 +4,7 @@ import { prisma } from '../config/database.js';
 import { CreateBookingDto, ListHostBookingsQuery } from '../dtos/booking.dto.js';
 import { createBooking, findBookingById, findBookingsByHost } from '../repositories/booking.repository.js';
 import { findSlotById, lockSlotForUpdate, markSlotBooked, markSlotBookedIfAvailable, markSlotsCancelledIfBooked } from '../repositories/slot.repository.js';
-import { startRegenerateHostSlotsWorkflow, startSendBookingConfirmationEmailWorkflow, startSendBookingCancellationEmailWorkflow } from '../temporal/client.js';
+import { startRegenerateHostSlotsWorkflow, startSendBookingConfirmationEmailWorkflow, startSendBookingCancellationEmailWorkflow, startCreateGoogleCalendarEventWorkflow } from '../temporal/client.js';
 import { badRequest, forbidden, notFound } from '../utils/api-error.js';
 
 async function triggerSlotRegen(hostId: number, slotStartAt: Date) {
@@ -52,6 +52,7 @@ async function postBookingActions(hostId:number,booking: {
 }){
     await triggerSlotRegen(hostId, booking.slot.startAt);
     await startSendBookingConfirmationEmailWorkflow(booking.id);
+    await startCreateGoogleCalendarEventWorkflow(booking.id);
     return formatBookingResponse(booking);
 }
 

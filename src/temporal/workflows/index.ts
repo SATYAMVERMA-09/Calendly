@@ -9,3 +9,7 @@ export {
 export {
     sendBookingCancellationEmailWorkflow,
 } from "./booking-notification.workflow.js";
+
+export {
+    createGoogleCalendarEventWorkflow,
+} from "./google-calendar.workflow.js";

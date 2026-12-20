@@ -10,7 +10,9 @@
     "prisma:format": "npx prisma format",
     "prisma:migrate": "npx prisma migrate dev",
     "prisma:generate": "npx prisma generate",
-    "prisma:all": "npx prisma format && npx prisma migrate dev && npx prisma generate"
+    "prisma:all": "npx prisma format && npx prisma migrate dev && npx prisma generate",
+    "prisma:studio": "npx prisma studio",
+    "google:setup" : "tsx src/utils/google-setup.ts"
   },
   "keywords": [],
   "author": "",

@@ -39,7 +39,7 @@ export async function startRegenerateHostSlotsWorkflow(input: RegenerateHostSlot
         'regenerateHostSlotsWorkflow',
         `regenerate-host-slots-${input.hostId}-${Date.now()}`,
         [input]
-    )
+    );
 }
 
 export async function startSendBookingConfirmationEmailWorkflow(bookingId: number) {
@@ -47,7 +47,7 @@ export async function startSendBookingConfirmationEmailWorkflow(bookingId: numbe
         'sendBookingConfirmationEmailWorkflow',
         `send-booking-confirmation-email-${bookingId}-${Date.now()}`,
         [bookingId]
-    )   
+    );   
 }
 
 export async function startSendBookingCancellationEmailWorkflow(bookingId: number) {
@@ -55,5 +55,13 @@ export async function startSendBookingCancellationEmailWorkflow(bookingId: numbe
         'sendBookingCancellationEmailWorkflow',
         `send-booking-cancellation-email-${bookingId}-${Date.now()}`,
         [bookingId]
-    )   
+    );
+}
+
+export async function startCreateGoogleCalendarEventWorkflow(bookingId: number) {
+    return startWorkflow(
+        'createGoogleCalendarEventWorkflow',
+        `create-google-calendar-event-${bookingId}-${Date.now()}`,
+        [bookingId]
+    );
 }
