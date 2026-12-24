@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { GOOGLE_CALENDLY_ID, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, GOOGLE_REFRESH_TOKEN, GOOGLE_SENDER_EMAIL } from "../config/env.js";
 import { findBookingById } from "../repositories/booking.repository.js";
 import { notFound } from "../utils/api-error.js";
+import { getCachedValue, setCachedValue } from "../config/redis.js";
 
 const SCOPES = [
     'https://www.googleapis.com/auth/calendar',
@@ -9,17 +10,27 @@ const SCOPES = [
     'https://www.googleapis.com/auth/userinfo.email',
 ];
 
-export function isProjectCalendarConfigured(): boolean {
+const GOOGLE_REFRESH_TOKEN_KEY = "google-calendar:refresh-token";
+const GOOGLE_ACCOUNT_EMAIL_KEY = "google-calendar:account-email";
+
+function isGoogleOAuthConfigured(): boolean {
     return !!(
         GOOGLE_CLIENT_ID && 
         GOOGLE_CLIENT_SECRET && 
-        GOOGLE_REDIRECT_URI && 
-        GOOGLE_REFRESH_TOKEN
+        GOOGLE_REDIRECT_URI
     );
 }
 
+async function getGoogleRefreshToken(): Promise<string> {
+    return await getCachedValue(GOOGLE_REFRESH_TOKEN_KEY) ?? GOOGLE_REFRESH_TOKEN;
+}
+
+export async function isProjectCalendarConfigured(): Promise<boolean> {
+    return isGoogleOAuthConfigured() && !!await getGoogleRefreshToken();
+}
+
 export function getGoogleOauthClient(): InstanceType<typeof google.auth.OAuth2> {
-    if(!isProjectCalendarConfigured()) {
+    if(!isGoogleOAuthConfigured()) {
         throw new Error('Google Project Calendar is not configured.');
     }
 
@@ -58,22 +69,32 @@ export async function exchangeSetupCode(code: string){
     }); // using this oauth2 object we can get the user's info
 
     const { data } = await oauth2.userinfo.get();
-    // ideally we should store it in redis
+
+    const email = data.email ?? GOOGLE_SENDER_EMAIL;
+    const [refreshTokenStored, accountEmailStored] = await Promise.all([
+        setCachedValue(GOOGLE_REFRESH_TOKEN_KEY, tokens.refresh_token),
+        setCachedValue(GOOGLE_ACCOUNT_EMAIL_KEY, email),
+    ]);
 
     return {
         refreshToken: tokens.refresh_token,
-        email: data.email ?? GOOGLE_SENDER_EMAIL
+        email,
+        cacheStored: {
+            refreshToken: refreshTokenStored,
+            accountEmail: accountEmailStored,
+        },
     }
 }
 
-export function getGoogleCalendarClient(): InstanceType<typeof google.auth.OAuth2> {
-    if(!isProjectCalendarConfigured()) {
+export async function getGoogleCalendarClient(): Promise<InstanceType<typeof google.auth.OAuth2>> {
+    const refreshToken = await getGoogleRefreshToken();
+    if(!isGoogleOAuthConfigured() || !refreshToken) {
         throw new Error('Google Project Calendar is not configured.');
     }
 
     const client = getGoogleOauthClient();
     client.setCredentials({
-        refresh_token: GOOGLE_REFRESH_TOKEN
+        refresh_token: refreshToken
     });
 
     return client;
@@ -86,7 +107,7 @@ export async function createGoogleCalendarEvent(bookingId: number){
         throw notFound('Booking not found or not confirmed');
     }
 
-    const client = getGoogleCalendarClient();
+    const client = await getGoogleCalendarClient();
 
     const calendar = google.calendar({
         version: 'v3',

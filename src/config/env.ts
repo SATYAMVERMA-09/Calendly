@@ -27,3 +27,5 @@ export const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || '';
 export const GOOGLE_SENDER_EMAIL = process.env.GOOGLE_SENDER_EMAIL || 'info@example.com';
 export const GOOGLE_REFRESH_TOKEN = sanitizeEnvVar(process.env.GOOGLE_REFRESH_TOKEN || '');
 export const GOOGLE_CALENDLY_ID = process.env.GOOGLE_CALENDLY_ID || 'primary';
+
+export const REDIS_URL = process.env.REDIS_URL || '';

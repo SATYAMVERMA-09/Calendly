@@ -16,7 +16,7 @@ export async function sendBookingCancellationEmailActivity(bookingId: number) {
 }
 
 export async function createGoogleCalendarEventActivity(bookingId: number) {
-    if(!isProjectCalendarConfigured()){
+    if(!await isProjectCalendarConfigured()){
         console.warn(`[temporal]: Google Calendar is not configured, skipping event creation for bookingId: ${bookingId}`);
         return;
     }

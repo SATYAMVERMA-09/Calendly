@@ -9,13 +9,14 @@ export const setupGoogleCallback = async (req: Request, res: Response) => {
         throw badRequest("No code provided");
     }
 
-    const { refreshToken, email } = await exchangeSetupCode(code);
+    const { refreshToken, email, cacheStored } = await exchangeSetupCode(code);
 
     res.status(200).json({
         success: true,
         data: {
             refreshToken,
-            email
+            email,
+            cacheStored,
         }
     })
 }
